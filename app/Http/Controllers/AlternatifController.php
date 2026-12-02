@@ -6,37 +6,38 @@ use App\Models\Alternatif;
 use App\Models\Kriteria;
 use App\Models\Penilaian;
 use Illuminate\Http\Request;
-use DB;
 
 class AlternatifController extends Controller
 {
-    /**
-     * Menyimpan data alternatif siswa beserta nilai kriterianya.
-     */
     public function store(Request $request)
     {
-        $request->validate([
-            'kode_alternatif' => 'required|unique:alternatifs',
-            'nama' => 'required',
-            'nilai' => 'required|array'
+        $validated = $request->validate([
+            'kode_alternatif' => 'required|string|max:20|unique:alternatifs,kode_alternatif',
+            'nama' => 'required|string|max:255',
+            'kelas' => 'nullable|string|max:20',
+            'jurusan' => 'nullable|string|max:50',
+            'nilai' => 'required|array',
+            'nilai.*' => 'required|numeric|min:0',
         ]);
 
-        $alt = Alternatif::create($request->only('kode_alternatif', 'nama', 'kelas', 'jurusan'));
+        $alt = Alternatif::create([
+            'kode_alternatif' => $validated['kode_alternatif'],
+            'nama' => $validated['nama'],
+            'kelas' => $validated['kelas'] ?? null,
+            'jurusan' => $validated['jurusan'] ?? null,
+        ]);
 
-        foreach ($request->nilai as $kriteriaId => $nilai) {
+        foreach ($validated['nilai'] as $kriteriaId => $nilai) {
             Penilaian::create([
                 'alternatif_id' => $alt->id,
                 'kriteria_id' => $kriteriaId,
-                'nilai' => $nilai
+                'nilai' => $nilai,
             ]);
         }
 
-        return back()->with('success', 'Data alternatif dan nilainya berhasil ditambahkan.');
+        return back()->with('success', "Kandidat {$alt->nama} dan nilai evaluasinya berhasil ditambahkan.");
     }
 
-    /**
-     * Menampilkan form edit alternatif.
-     */
     public function edit($id)
     {
         $alternatif = Alternatif::with('penilaians')->findOrFail($id);
@@ -45,42 +46,42 @@ class AlternatifController extends Controller
         return view('alternatif.edit', compact('alternatif', 'kriterias'));
     }
 
-    /**
-     * Memperbarui data alternatif dan nilainya.
-     */
     public function update(Request $request, $id)
     {
         $alt = Alternatif::findOrFail($id);
 
-        $request->validate([
-            'kode_alternatif' => 'required|unique:alternatifs,kode_alternatif,' . $alt->id,
-            'nama' => 'required',
-            'nilai' => 'required|array'
+        $validated = $request->validate([
+            'kode_alternatif' => 'required|string|max:20|unique:alternatifs,kode_alternatif,' . $alt->id,
+            'nama' => 'required|string|max:255',
+            'kelas' => 'nullable|string|max:20',
+            'jurusan' => 'nullable|string|max:50',
+            'nilai' => 'required|array',
+            'nilai.*' => 'required|numeric|min:0',
         ]);
 
-        $data = $request->only('kode_alternatif', 'nama');
-        if ($request->filled('kelas')) $data['kelas'] = $request->kelas;
-        if ($request->filled('jurusan')) $data['jurusan'] = $request->jurusan;
-        $alt->update($data);
+        $alt->update([
+            'kode_alternatif' => $validated['kode_alternatif'],
+            'nama' => $validated['nama'],
+            'kelas' => $validated['kelas'] ?? null,
+            'jurusan' => $validated['jurusan'] ?? null,
+        ]);
 
-        foreach ($request->nilai as $kriteriaId => $nilai) {
+        foreach ($validated['nilai'] as $kriteriaId => $nilai) {
             Penilaian::updateOrCreate(
                 [
                     'alternatif_id' => $alt->id,
-                    'kriteria_id' => $kriteriaId
+                    'kriteria_id' => $kriteriaId,
                 ],
                 [
-                    'nilai' => $nilai
+                    'nilai' => $nilai,
                 ]
             );
         }
 
-        return redirect()->route('topsis.index')->with('success', 'Data alternatif ' . $alt->nama . ' berhasil diperbarui.');
+        return redirect()->route('topsis.index')
+            ->with('success', "Data kandidat {$alt->nama} berhasil diperbarui.");
     }
 
-    /**
-     * Menghapus data alternatif beserta nilai kriterianya.
-     */
     public function destroy($id)
     {
         $alt = Alternatif::findOrFail($id);
@@ -89,6 +90,7 @@ class AlternatifController extends Controller
         $alt->penilaians()->delete();
         $alt->delete();
 
-        return redirect()->route('topsis.index')->with('success', 'Data alternatif ' . $nama . ' berhasil dihapus.');
+        return redirect()->route('topsis.index')
+            ->with('success', "Data kandidat {$nama} berhasil dihapus.");
     }
 }

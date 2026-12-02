@@ -10,22 +10,20 @@ class Penilaian extends Model
     protected $table = 'penilaians';
 
     protected $fillable = [
-        'alternatif_id', 
-        'kriteria_id', 
-        'nilai'
+        'alternatif_id',
+        'kriteria_id',
+        'nilai',
     ];
 
-    /**
-     * Relasi ke tabel alternatif.
-     */
+    protected $casts = [
+        'nilai' => 'float',
+    ];
+
     public function alternatif(): BelongsTo
     {
         return $this->belongsTo(Alternatif::class, 'alternatif_id');
     }
 
-    /**
-     * Relasi ke tabel kriteria.
-     */
     public function kriteria(): BelongsTo
     {
         return $this->belongsTo(Kriteria::class, 'kriteria_id');

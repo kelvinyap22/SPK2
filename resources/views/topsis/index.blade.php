@@ -3,434 +3,795 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SPK Beasiswa - Metode TOPSIS</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>SPK Beasiswa — Sistem Pendukung Keputusan Metode TOPSIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --bg-page: #f4f7fb;
+            --bg-card: #ffffff;
+            --text-primary: #0f172a;
+            --text-muted: #64748b;
+            --border-soft: #e2e8f0;
+            --accent: #2563eb;
+            --accent-soft: #eff6ff;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            scroll-behavior: smooth;
+        }
+        .navbar-glass {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-soft);
+        }
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+        }
+        .card-clean {
+            background: var(--bg-card);
+            border: 1px solid var(--border-soft);
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        }
+        .stepper-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+        @media (max-width: 767px) {
+            .stepper-bar {
+                grid-template-columns: 1fr;
+            }
+        }
+        .step-pill {
+            background: #fff;
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 0.9rem 1.1rem;
+            text-decoration: none;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            transition: all 0.2s ease;
+        }
+        .step-pill:hover {
+            border-color: #93c5fd;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.08);
+        }
+        .step-num {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .table-clean thead th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-soft);
+            padding: 0.85rem 1rem;
+        }
+        .table-clean tbody td {
+            padding: 0.85rem 1rem;
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.92rem;
+        }
+        .badge-benefit {
+            background: #ecfdf5;
+            color: #047857;
+            border: 1px solid #a7f3d0;
+            font-weight: 600;
+        }
+        .badge-cost {
+            background: #fffbeb;
+            color: #b45309;
+            border: 1px solid #fde68a;
+            font-weight: 600;
+        }
+        .avatar-circle {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+            color: #3730a3;
+            font-weight: 700;
+            font-size: 0.82rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .weight-slider {
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+        .run-card {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #fff;
+            border-radius: 18px;
+            border: none;
+        }
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+        }
+    </style>
 </head>
-<body class="bg-light">
-<div class="container py-5">
-    <h2 class="mb-4 fw-bold text-primary">Sistem Pendukung Keputusan Beasiswa (Metode TOPSIS)</h2>
+<body>
 
+<nav class="navbar navbar-glass sticky-top py-2.5 mb-4">
+    <div class="container">
+        <a href="{{ route('topsis.index') }}" class="d-flex align-items-center gap-3 text-decoration-none">
+            <span class="brand-icon"><i class="bi bi-mortarboard-fill"></i></span>
+            <div>
+                <span class="fw-bold fs-5 text-dark d-block lh-1">SPK Beasiswa</span>
+                <small class="text-muted">Sistem Pendukung Keputusan Metode TOPSIS</small>
+            </div>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#historyDrawer">
+                <i class="bi bi-clock-history me-1"></i> Riwayat
+                <span class="badge bg-secondary-subtle text-secondary ms-1">{{ $riwayats->count() }}</span>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<div class="container pb-5">
+
+    {{-- Notifikasi --}}
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
     @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
     @if($errors->any())
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <ul class="mb-0">
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4" role="alert">
+            <strong>Mohon periksa kembali input Anda:</strong>
+            <ul class="mb-0 mt-1 small">
                 @foreach($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
 
-    <div class="row">
-        <!-- Kolom Kiri: Tabel Kriteria & Riwayat Log -->
-        <div class="col-md-5 mb-4">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-dark text-white fw-bold d-flex justify-content-between align-items-center">
-                    <span>Data Kriteria & Bobot</span>
-                    <button type="button" class="btn btn-sm btn-light py-0 px-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#tambahKriteriaModal">
-                        <i class="bi bi-plus-lg"></i> Tambah
-                    </button>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-bordered mb-0 align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Kode</th>
-                                    <th>Nama Kriteria</th>
-                                    <th>Sifat</th>
-                                    <th>Bobot</th>
-                                    <th class="text-center" style="width: 120px;">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($kriterias as $k)
-                                <tr>
-                                    <td class="fw-bold">{{ $k->kode }}</td>
-                                    <td>{{ $k->nama }}</td>
-                                    <td>
-                                        <span class="badge bg-{{ $k->sifat == 'benefit' ? 'success' : 'warning' }}">
-                                            {{ $k->sifat }}
-                                        </span>
-                                    </td>
-                                    <td>{{ $k->bobot }}</td>
-                                    <td class="text-center">
-                                        <div class="d-flex justify-content-center gap-1">
-                                            <button type="button" class="btn btn-sm btn-outline-warning text-dark py-0 px-2" data-bs-toggle="modal" data-bs-target="#editKriteriaModal{{ $k->id }}" title="Edit Kriteria">
-                                                <i class="bi bi-pencil-square"></i>
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-bs-toggle="modal" data-bs-target="#deleteKriteriaModal{{ $k->id }}" title="Hapus Kriteria">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="5" class="text-center text-muted py-3">Belum ada data kriteria.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+    {{-- Alur 3 Langkah --}}
+    <div class="stepper-bar mb-4">
+        <a href="#step-criteria" class="step-pill">
+            <span class="step-num">1</span>
+            <div class="flex-grow-1">
+                <div class="fw-bold small">Kriteria &amp; Bobot 1–10</div>
+                <div class="text-muted" style="font-size: 0.78rem;">{{ $kriterias->count() }} kriteria • Total = {{ number_format($totalNormalizedWeight, 4) }}</div>
             </div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+        <a href="#step-applicants" class="step-pill">
+            <span class="step-num">2</span>
+            <div class="flex-grow-1">
+                <div class="fw-bold small">Kandidat &amp; Nilai</div>
+                <div class="text-muted" style="font-size: 0.78rem;">{{ $alternatifs->count() }} kandidat {{ $missingScoresCount > 0 ? "• {$missingScoresCount} belum diisi" : '• Lengkap' }}</div>
+            </div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+        <a href="#step-evaluate" class="step-pill">
+            <span class="step-num">3</span>
+            <div class="flex-grow-1">
+                <div class="fw-bold small">Hitung &amp; Peringkat</div>
+                <div class="text-muted" style="font-size: 0.78rem;">Tentukan penerima beasiswa terbaik</div>
+            </div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+    </div>
 
-            <!-- Riwayat Sesi Perhitungan (Menjawab Masalah #1: Proses Dicatat) -->
-            <div class="card shadow-sm">
-                <div class="card-header bg-secondary text-white fw-bold">Log Riwayat Perhitungan Sebelumnya</div>
-                <div class="card-body p-0">
-                    <ul class="list-group list-group-flush">
-                        @forelse($riwayats as $r)
-                            <li class="list-group-item d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong>{{ $r->nama_sesi }}</strong><br>
-                                    <small class="text-muted">{{ $r->created_at->format('d/m/Y H:i') }}</small>
+    {{-- LANGKAH 1: KRITERIA & NORMALISASI BOBOT 1-10 --}}
+    <section id="step-criteria" class="card-clean mb-4">
+        <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary-subtle text-primary rounded-pill">Langkah 1</span>
+                    <h5 class="fw-bold mb-0">Kriteria Penilaian &amp; Normalisasi Bobot</h5>
+                </div>
+                <small class="text-muted">Beri nilai setiap kriteria dari skala <strong>1 hingga 10</strong>. Bobot otomatis dibagi total nilai dan dibulatkan ke 4 angka desimal.</small>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#addKriteriaModal">
+                <i class="bi bi-plus-lg me-1"></i> Tambah Kriteria
+            </button>
+        </div>
+
+        <form action="{{ route('kriteria.weights') }}" method="POST" id="batchWeightsForm">
+            @csrf
+            <div class="table-responsive">
+                <table class="table table-clean mb-0">
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Kriteria</th>
+                            <th>Sifat</th>
+                            <th style="min-width: 240px;">Skala Kepentingan (1–10)</th>
+                            <th class="text-end">Bobot Ternormalisasi</th>
+                            <th class="text-center" style="width: 100px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($kriterias as $k)
+                        <tr>
+                            <td><span class="badge bg-light text-dark border fw-bold">{{ $k->kode }}</span></td>
+                            <td>
+                                <div class="fw-semibold">{{ $k->nama }}</div>
+                                @if($k->keterangan)
+                                    <small class="text-muted">{{ $k->keterangan }}</small>
+                                @endif
+                            </td>
+                            <td>
+                                @if($k->sifat === 'benefit')
+                                    <span class="badge badge-benefit rounded-pill px-2.5 py-1">
+                                        <i class="bi bi-arrow-up-short"></i>Benefit
+                                    </span>
+                                @else
+                                    <span class="badge badge-cost rounded-pill px-2.5 py-1">
+                                        <i class="bi bi-arrow-down-short"></i>Cost
+                                    </span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <input type="range"
+                                           class="form-range weight-slider flex-grow-1"
+                                           min="1" max="10" step="1"
+                                           name="weights[{{ $k->id }}]"
+                                           value="{{ $k->bobot_awal }}"
+                                           data-id="{{ $k->id }}">
+                                    <span class="badge bg-primary text-white font-monospace fs-6 raw-badge" style="min-width: 34px;" id="raw-badge-{{ $k->id }}">
+                                        {{ $k->bobot_awal }}
+                                    </span>
                                 </div>
-                                <div class="d-flex gap-1 align-items-center">
-                                    <a href="{{ route('topsis.show', $r->id) }}" class="btn btn-sm btn-outline-primary">Lihat Proses</a>
-                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteRiwayatModal{{ $r->id }}" title="Hapus Riwayat">
-                                        <i class="bi bi-trash"></i>
+                            </td>
+                            <td class="text-end font-monospace">
+                                <div class="fw-bold text-dark" id="norm-val-{{ $k->id }}">{{ number_format($k->bobot, 4) }}</div>
+                                <small class="text-muted" id="norm-pct-{{ $k->id }}">{{ number_format($k->bobot * 100, 1) }}%</small>
+                            </td>
+                            <td class="text-center">
+                                <div class="d-inline-flex gap-1">
+                                    <button type="button" class="btn btn-icon btn-light border" data-bs-toggle="modal" data-bs-target="#editKriteriaModal{{ $k->id }}" title="Ubah Kriteria">
+                                        <i class="bi bi-pencil text-secondary"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-icon btn-light border" data-bs-toggle="modal" data-bs-target="#deleteKriteriaModal{{ $k->id }}" title="Hapus Kriteria">
+                                        <i class="bi bi-trash text-danger"></i>
                                     </button>
                                 </div>
-                            </li>
+                            </td>
+                        </tr>
                         @empty
-                            <li class="list-group-item text-muted text-center py-3">Belum ada riwayat perhitungan tersimpan.</li>
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                Belum ada kriteria. Klik <strong>Tambah Kriteria</strong> untuk memulai.
+                            </td>
+                        </tr>
                         @endforelse
-                    </ul>
+                    </tbody>
+                </table>
+            </div>
+
+            @if($kriterias->isNotEmpty())
+            <div class="p-3 bg-light border-top rounded-bottom-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="small text-muted">
+                    Total Bobot Awal: <strong class="text-dark font-monospace" id="totalRawDisplay">{{ $totalRawWeight }}</strong>
+                    <span class="mx-2">•</span>
+                    Total Ternormalisasi: <strong class="text-success font-monospace" id="totalNormDisplay">{{ number_format($totalNormalizedWeight, 4) }}</strong>
                 </div>
+                <button type="submit" id="saveWeightsBtn" class="btn btn-dark btn-sm rounded-pill px-3 fw-semibold">
+                    <i class="bi bi-check2-circle me-1"></i> Simpan Perubahan Bobot
+                </button>
+            </div>
+            @endif
+        </form>
+    </section>
+
+    {{-- LANGKAH 2: KANDIDAT BEASISWA & MATRIKS KEPUTUSAN --}}
+    <section id="step-applicants" class="card-clean mb-4">
+        <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary-subtle text-primary rounded-pill">Langkah 2</span>
+                    <h5 class="fw-bold mb-0">Kandidat Beasiswa &amp; Nilai</h5>
+                </div>
+                <small class="text-muted">Kelola daftar kandidat dan nilai masing-masing kriteria.</small>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="input-group input-group-sm" style="width: 220px;">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" id="searchApplicant" class="form-control bg-light border-start-0" placeholder="Cari nama atau NIS...">
+                </div>
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#addApplicantModal" @disabled($kriterias->isEmpty())>
+                    <i class="bi bi-person-plus-fill me-1"></i> Tambah Kandidat
+                </button>
             </div>
         </div>
 
-        <!-- Kolom Kanan: Data Alternatif & Aksi Hitung -->
-        <div class="col-md-7">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-primary text-white fw-bold d-flex justify-content-between align-items-center">
-                    <span>Matriks Keputusan Alternatif (Siswa)</span>
+        <div class="table-responsive">
+            <table class="table table-clean text-center mb-0" id="applicantTable">
+                <thead>
+                    <tr>
+                        <th class="text-start">Kandidat</th>
+                        <th>NIS / ID</th>
+                        @foreach($kriterias as $k)
+                            <th title="{{ $k->nama }}">
+                                <span class="badge bg-white text-dark border">{{ $k->kode }}</span>
+                            </th>
+                        @endforeach
+                        <th style="width: 100px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($alternatifs as $alt)
+                    @php
+                        $parts = preg_split('/\s+/', trim($alt->nama));
+                        $initials = strtoupper(substr($parts[0] ?? 'A', 0, 1) . substr($parts[1] ?? '', 0, 1));
+                    @endphp
+                    <tr class="applicant-row">
+                        <td class="text-start">
+                            <div class="d-flex align-items-center gap-2.5">
+                                <span class="avatar-circle">{{ $initials }}</span>
+                                <div>
+                                    <div class="fw-semibold text-dark applicant-name">{{ $alt->nama }}</div>
+                                    <small class="text-muted">{{ $alt->kelas ?: '—' }} {{ $alt->jurusan ? '• ' . $alt->jurusan : '' }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="badge bg-light text-dark border font-monospace applicant-code">{{ $alt->kode_alternatif }}</span></td>
+                        @foreach($kriterias as $k)
+                            @php $score = $alt->penilaians->firstWhere('kriteria_id', $k->id); @endphp
+                            <td class="font-monospace">
+                                @if($score !== null)
+                                    <span class="fw-semibold">{{ $score->nilai }}</span>
+                                @else
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle" title="Nilai belum diisi">Kosong</span>
+                                @endif
+                            </td>
+                        @endforeach
+                        <td>
+                            <div class="d-inline-flex gap-1">
+                                <button type="button" class="btn btn-icon btn-light border" data-bs-toggle="modal" data-bs-target="#editApplicantModal{{ $alt->id }}" title="Ubah Kandidat">
+                                    <i class="bi bi-pencil text-secondary"></i>
+                                </button>
+                                <button type="button" class="btn btn-icon btn-light border" data-bs-toggle="modal" data-bs-target="#deleteApplicantModal{{ $alt->id }}" title="Hapus Kandidat">
+                                    <i class="bi bi-trash text-danger"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="{{ $kriterias->count() + 3 }}" class="text-center py-5 text-muted">
+                            Belum ada kandidat. Klik <strong>Tambah Kandidat</strong> untuk menambahkan calon penerima beasiswa.
+                        </td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {{-- LANGKAH 3: EVALUASI & PERINGKAT --}}
+    <section id="step-evaluate" class="run-card p-4 p-md-5 shadow-sm">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-6">
+                <span class="badge bg-primary text-white rounded-pill px-3 py-1 mb-2">Langkah 3 • Evaluasi Akhir</span>
+                <h3 class="fw-bold mb-2">Siap Menentukan Penerima Beasiswa?</h3>
+                <p class="text-white-50 mb-3">
+                    Metode TOPSIS akan memeringkat seluruh kandidat berdasarkan kedekatan jarak terhadap solusi ideal positif dan negatif menggunakan bobot ternormalisasi.
+                </p>
+                <div class="d-flex flex-wrap gap-2 small">
+                    <span class="badge bg-white bg-opacity-10 text-white px-3 py-2 rounded-pill">
+                        <i class="bi bi-check-circle-fill text-success me-1"></i> {{ $kriterias->count() }} Kriteria
+                    </span>
+                    <span class="badge bg-white bg-opacity-10 text-white px-3 py-2 rounded-pill">
+                        <i class="bi bi-check-circle-fill text-success me-1"></i> {{ $alternatifs->count() }} Kandidat
+                    </span>
+                    @if($missingScoresCount > 0)
+                        <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ $missingScoresCount }} nilai belum diisi
+                        </span>
+                    @endif
                 </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-striped table-bordered text-center align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Kode</th>
-                                    <th>Nama Siswa</th>
-                                    @foreach($kriterias as $k)
-                                        <th>{{ $k->kode }}</th>
-                                    @endforeach
-                                    <th style="width: 140px;">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($alternatifs as $alt)
-                                <tr>
-                                    <td class="fw-bold">{{ $alt->kode_alternatif }}</td>
-                                    <td class="text-start">{{ $alt->nama }}</td>
-                                    @foreach($kriterias as $k)
-                                        <td>{{ $alt->penilaians->where('kriteria_id', $k->id)->first()->nilai ?? '-' }}</td>
-                                    @endforeach
-                                    <td>
-                                        <div class="d-flex justify-content-center gap-1">
-                                            <button type="button" class="btn btn-sm btn-outline-warning text-dark py-0 px-2" data-bs-toggle="modal" data-bs-target="#editAlternatifModal{{ $alt->id }}" title="Edit Alternatif">
-                                                <i class="bi bi-pencil-square"></i> Edit
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-bs-toggle="modal" data-bs-target="#deleteAlternatifModal{{ $alt->id }}" title="Hapus Alternatif">
-                                                <i class="bi bi-trash"></i> Hapus
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="{{ count($kriterias) + 3 }}" class="text-center text-muted py-3">Belum ada data alternatif siswa.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+            </div>
+            <div class="col-lg-6">
+                <form action="{{ route('topsis.hitung') }}" method="POST" class="bg-white bg-opacity-10 p-4 rounded-4 border border-white border-opacity-10">
+                    @csrf
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small text-white-50 fw-semibold">Nama Sesi Evaluasi</label>
+                            <input type="text" name="nama_sesi" class="form-control bg-white border-0"
+                                   value="Seleksi Beasiswa - {{ now()->format('M Y') }}" required>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold rounded-3 shadow"
+                                    @disabled($kriterias->isEmpty() || $alternatifs->count() < 2)>
+                                <i class="bi bi-calculator-fill me-2"></i>Hitung Peringkat TOPSIS
+                            </button>
+                        </div>
                     </div>
-
-                    <!-- Form Eksekusi Hitung TOPSIS -->
-                    <form action="{{ route('topsis.hitung') }}" method="POST" class="mt-4 p-3 bg-light border rounded">
-                        @csrf
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Nama Sesi Perhitungan / Periode</label>
-                            <input type="text" name="nama_sesi" class="form-control" placeholder="Cth: Seleksi Beasiswa Semester Genap 2026" required>
-                        </div>
-                        <button type="submit" class="btn btn-success w-100 fw-bold">Hitung TOPSIS & Simpan Proses</button>
-                    </form>
-                </div>
+                </form>
             </div>
+        </div>
+    </section>
 
-            <!-- Form Tambah Alternatif Baru -->
-            <div class="card shadow-sm">
-                <div class="card-header fw-bold">Tambah Data Alternatif (Siswa)</div>
-                <div class="card-body">
-                    <form action="{{ route('alternatif.store') }}" method="POST">
-                        @csrf
-                        <div class="row g-2 mb-3">
-                            <div class="col-md-4">
-                                <label class="form-label small">Kode / NIS</label>
-                                <input type="text" name="kode_alternatif" class="form-control" required>
-                            </div>
-                            <div class="col-md-8">
-                                <label class="form-label small">Nama Lengkap Siswa</label>
-                                <input type="text" name="nama" class="form-control" required>
-                            </div>
-                        </div>
+</div>
 
-                        <div class="row g-2 mb-3">
-                            @foreach($kriterias as $k)
-                            <div class="col">
-                                <label class="form-label small">{{ $k->kode }}</label>
-                                <input type="number" step="any" name="nilai[{{ $k->id }}]" class="form-control" required>
-                            </div>
-                            @endforeach
+{{-- ================= PANEL RIWAYAT ================= --}}
+<div class="offcanvas offcanvas-end" tabindex="-1" id="historyDrawer">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title fw-bold"><i class="bi bi-clock-history me-2"></i>Riwayat Evaluasi</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+        <div class="list-group list-group-flush">
+            @forelse($riwayats as $r)
+                @php $winner = $r->hasils->first(); @endphp
+                <div class="list-group-item p-3">
+                    <div class="d-flex justify-content-between align-items-start mb-1">
+                        <strong class="text-dark">{{ $r->nama_sesi }}</strong>
+                        <form action="{{ route('topsis.destroy', $r->id) }}" method="POST" onsubmit="return confirm('Hapus riwayat evaluasi ini?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </div>
+                    <small class="text-muted d-block mb-2">{{ $r->created_at->format('d M Y, H:i') }}</small>
+                    @if($winner && $winner->alternatif)
+                        <div class="bg-light rounded-3 p-2 small d-flex justify-content-between align-items-center mb-2">
+                            <span><i class="bi bi-trophy-fill text-warning me-1"></i>{{ $winner->alternatif->nama }}</span>
+                            <span class="badge bg-success-subtle text-success font-monospace">V = {{ number_format($winner->nilai_preferensi, 4) }}</span>
                         </div>
-                        <button type="submit" class="btn btn-dark btn-sm">Simpan Alternatif Baru</button>
-                    </form>
+                    @endif
+                    <a href="{{ route('topsis.show', $r->id) }}" class="btn btn-outline-primary btn-sm w-100 rounded-pill">
+                        Lihat Hasil Lengkap
+                    </a>
                 </div>
-            </div>
+            @empty
+                <div class="p-4 text-center text-muted">Belum ada riwayat evaluasi tersimpan.</div>
+            @endforelse
         </div>
     </div>
 </div>
 
-<!-- ================= MODAL TAMBAH KRITERIA ================= -->
-<div class="modal fade" id="tambahKriteriaModal" tabindex="-1" aria-labelledby="tambahKriteriaLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content shadow">
-            <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title fw-bold" id="tambahKriteriaLabel">Tambah Kriteria Baru</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+{{-- ================= MODAL TAMBAH KRITERIA ================= --}}
+<div class="modal fade" id="addKriteriaModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">Tambah Kriteria Penilaian</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form action="{{ route('kriteria.store') }}" method="POST">
                 @csrf
-                <div class="modal-body text-start">
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Kode Kriteria</label>
-                        <input type="text" name="kode" class="form-control" placeholder="Cth: C6" required>
+                <div class="modal-body p-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold">Kode</label>
+                            <input type="text" name="kode" class="form-control" placeholder="C6" required>
+                        </div>
+                        <div class="col-8">
+                            <label class="form-label small fw-semibold">Nama Kriteria</label>
+                            <input type="text" name="nama" class="form-control" placeholder="cth. Prestasi Non-Akademik" required>
+                        </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Nama Kriteria</label>
-                        <input type="text" name="nama" class="form-control" placeholder="Cth: Ekstrakurikuler" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Sifat Kriteria</label>
+                        <label class="form-label small fw-semibold">Sifat</label>
                         <select name="sifat" class="form-select" required>
-                            <option value="benefit" selected>Benefit</option>
-                            <option value="cost">Cost</option>
+                            <option value="benefit">Benefit (Semakin tinggi semakin baik)</option>
+                            <option value="cost">Cost (Semakin rendah semakin baik)</option>
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Bobot</label>
-                        <input type="number" step="any" name="bobot" class="form-control" placeholder="Cth: 0.1000" required>
+                        <label class="form-label small fw-semibold">Skala Kepentingan (1–10)</label>
+                        <input type="number" name="bobot_awal" class="form-control" min="1" max="10" value="5" required>
+                        <div class="form-text">Otomatis dinormalisasi terhadap jumlah seluruh bobot kriteria.</div>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold">Keterangan / Satuan (Opsional)</label>
+                        <input type="text" name="keterangan" class="form-control" placeholder="cth. Skala 0 - 100">
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-dark btn-sm fw-bold">Simpan Kriteria</button>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">Tambah Kriteria</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- ================= MODAL EDIT & DELETE KRITERIA ================= -->
+{{-- ================= MODAL UBAH & HAPUS KRITERIA ================= --}}
 @foreach($kriterias as $k)
-    <!-- Modal Edit Kriteria -->
-    <div class="modal fade" id="editKriteriaModal{{ $k->id }}" tabindex="-1" aria-labelledby="editKriteriaLabel{{ $k->id }}" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content shadow">
-                <div class="modal-header bg-dark text-white">
-                    <h5 class="modal-title fw-bold" id="editKriteriaLabel{{ $k->id }}">
-                        Edit Kriteria: {{ $k->kode }} - {{ $k->nama }}
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+<div class="modal fade" id="editKriteriaModal{{ $k->id }}" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">Ubah Kriteria: {{ $k->kode }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ route('kriteria.update', $k->id) }}" method="POST">
+                @csrf
+                @method('PUT')
+                <div class="modal-body p-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold">Kode</label>
+                            <input type="text" name="kode" class="form-control" value="{{ $k->kode }}" required>
+                        </div>
+                        <div class="col-8">
+                            <label class="form-label small fw-semibold">Nama</label>
+                            <input type="text" name="nama" class="form-control" value="{{ $k->nama }}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Sifat</label>
+                        <select name="sifat" class="form-select" required>
+                            <option value="benefit" @selected($k->sifat === 'benefit')>Benefit (Semakin tinggi semakin baik)</option>
+                            <option value="cost" @selected($k->sifat === 'cost')>Cost (Semakin rendah semakin baik)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Skala Kepentingan (1–10)</label>
+                        <input type="number" name="bobot_awal" class="form-control" min="1" max="10" value="{{ $k->bobot_awal }}" required>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold">Keterangan (Opsional)</label>
+                        <input type="text" name="keterangan" class="form-control" value="{{ $k->keterangan }}">
+                    </div>
                 </div>
-                <form action="{{ route('kriteria.update', $k->id) }}" method="POST">
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteKriteriaModal{{ $k->id }}" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold text-danger">Hapus Kriteria</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                Hapus kriteria <strong>{{ $k->kode }} — {{ $k->nama }}</strong>? Seluruh nilai kandidat untuk kriteria ini juga akan terhapus dan sisa bobot akan dinormalisasi ulang.
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                <form action="{{ route('kriteria.destroy', $k->id) }}" method="POST">
                     @csrf
-                    @method('PUT')
-                    <div class="modal-body text-start">
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold">Kode Kriteria</label>
-                            <input type="text" name="kode" class="form-control" value="{{ old('kode', $k->kode) }}" required>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold">Nama Kriteria</label>
-                            <input type="text" name="nama" class="form-control" value="{{ old('nama', $k->nama) }}" required>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold">Sifat Kriteria</label>
-                            <select name="sifat" class="form-select" required>
-                                <option value="benefit" {{ old('sifat', $k->sifat) == 'benefit' ? 'selected' : '' }}>Benefit</option>
-                                <option value="cost" {{ old('sifat', $k->sifat) == 'cost' ? 'selected' : '' }}>Cost</option>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold">Bobot</label>
-                            <input type="number" step="any" name="bobot" class="form-control" value="{{ old('bobot', $k->bobot) }}" required>
-                        </div>
-                    </div>
-                    <div class="modal-footer bg-light">
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-dark btn-sm fw-bold">Simpan Perubahan</button>
-                    </div>
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger fw-semibold">Hapus</button>
                 </form>
             </div>
         </div>
     </div>
-
-    <!-- Modal Delete Kriteria -->
-    <div class="modal fade" id="deleteKriteriaModal{{ $k->id }}" tabindex="-1" aria-labelledby="deleteKriteriaLabel{{ $k->id }}" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content shadow">
-                <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title fw-bold" id="deleteKriteriaLabel{{ $k->id }}">
-                        Konfirmasi Hapus Kriteria
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body text-start">
-                    Apakah Anda yakin ingin menghapus kriteria <strong>{{ $k->kode }} - {{ $k->nama }}</strong>?
-                    <div class="alert alert-warning mt-3 mb-0 small">
-                        <i class="bi bi-exclamation-triangle-fill"></i> Perhatian: Nilai kriteria ini pada seluruh data alternatif juga akan terhapus.
-                    </div>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-                    <form action="{{ route('kriteria.destroy', $k->id) }}" method="POST" class="d-inline">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-danger btn-sm fw-bold">Ya, Hapus</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
+</div>
 @endforeach
 
-<!-- ================= MODAL EDIT & DELETE ALTERNATIF ================= -->
+{{-- ================= MODAL TAMBAH KANDIDAT ================= --}}
+<div class="modal fade" id="addApplicantModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">Tambah Kandidat Beasiswa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ route('alternatif.store') }}" method="POST">
+                @csrf
+                <div class="modal-body p-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">NIS / ID Siswa</label>
+                            <input type="text" name="kode_alternatif" class="form-control" placeholder="cth. 2026001" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold">Nama Lengkap</label>
+                            <input type="text" name="nama" class="form-control" placeholder="cth. Siti Rahmawati" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Kelas / Tingkat (Opsional)</label>
+                            <input type="text" name="kelas" class="form-control" placeholder="cth. XI">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Jurusan (Opsional)</label>
+                            <input type="text" name="jurusan" class="form-control" placeholder="cth. RPL">
+                        </div>
+                    </div>
+                    <hr>
+                    <label class="form-label small fw-bold text-uppercase text-muted">Nilai Kriteria</label>
+                    <div class="row g-3">
+                        @foreach($kriterias as $k)
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold mb-1">
+                                <span class="badge bg-light text-dark border">{{ $k->kode }}</span> {{ $k->nama }}
+                            </label>
+                            <input type="number" step="any" min="0" name="nilai[{{ $k->id }}]" class="form-control" placeholder="{{ $k->keterangan ?: 'Nilai' }}" required>
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">Simpan Kandidat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- ================= MODAL UBAH & HAPUS KANDIDAT ================= --}}
 @foreach($alternatifs as $alt)
-    <!-- Modal Edit Alternatif -->
-    <div class="modal fade" id="editAlternatifModal{{ $alt->id }}" tabindex="-1" aria-labelledby="editAlternatifLabel{{ $alt->id }}" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content shadow">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title fw-bold" id="editAlternatifLabel{{ $alt->id }}">
-                        Edit Data Alternatif: {{ $alt->nama }}
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+<div class="modal fade" id="editApplicantModal{{ $alt->id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">Ubah Kandidat: {{ $alt->nama }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ route('alternatif.update', $alt->id) }}" method="POST">
+                @csrf
+                @method('PUT')
+                <div class="modal-body p-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">NIS / ID Siswa</label>
+                            <input type="text" name="kode_alternatif" class="form-control" value="{{ $alt->kode_alternatif }}" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold">Nama Lengkap</label>
+                            <input type="text" name="nama" class="form-control" value="{{ $alt->nama }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Kelas / Tingkat</label>
+                            <input type="text" name="kelas" class="form-control" value="{{ $alt->kelas }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Jurusan</label>
+                            <input type="text" name="jurusan" class="form-control" value="{{ $alt->jurusan }}">
+                        </div>
+                    </div>
+                    <hr>
+                    <label class="form-label small fw-bold text-uppercase text-muted">Nilai Kriteria</label>
+                    <div class="row g-3">
+                        @foreach($kriterias as $k)
+                        @php $val = $alt->penilaians->firstWhere('kriteria_id', $k->id)?->nilai; @endphp
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold mb-1">
+                                <span class="badge bg-light text-dark border">{{ $k->kode }}</span> {{ $k->nama }}
+                            </label>
+                            <input type="number" step="any" min="0" name="nilai[{{ $k->id }}]" class="form-control" value="{{ $val }}" required>
+                        </div>
+                        @endforeach
+                    </div>
                 </div>
-                <form action="{{ route('alternatif.update', $alt->id) }}" method="POST">
-                    @csrf
-                    @method('PUT')
-                    <div class="modal-body text-start">
-                        <div class="row g-2 mb-3">
-                            <div class="col-md-4">
-                                <label class="form-label small fw-semibold">Kode / NIS</label>
-                                <input type="text" name="kode_alternatif" class="form-control" value="{{ old('kode_alternatif', $alt->kode_alternatif) }}" required>
-                            </div>
-                            <div class="col-md-8">
-                                <label class="form-label small fw-semibold">Nama Lengkap Siswa</label>
-                                <input type="text" name="nama" class="form-control" value="{{ old('nama', $alt->nama) }}" required>
-                            </div>
-                        </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">Perbarui Kandidat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
-                        <div class="mb-2">
-                            <label class="form-label small fw-bold text-secondary">Nilai Kriteria Siswa</label>
-                        </div>
-                        <div class="row g-2 mb-2">
-                            @foreach($kriterias as $k)
-                            @php
-                                $val = $alt->penilaians->where('kriteria_id', $k->id)->first()->nilai ?? '';
-                            @endphp
-                            <div class="col-md-{{ count($kriterias) <= 5 ? '2' : '3' }} col-6 mb-2">
-                                <label class="form-label small">
-                                    <span class="badge bg-secondary">{{ $k->kode }}</span>
-                                    <span class="d-block text-truncate" title="{{ $k->nama }}">{{ $k->nama }}</span>
-                                </label>
-                                <input type="number" step="any" name="nilai[{{ $k->id }}]" class="form-control" value="{{ old('nilai.' . $k->id, $val) }}" required>
-                            </div>
-                            @endforeach
-                        </div>
-                    </div>
-                    <div class="modal-footer bg-light">
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-primary btn-sm fw-bold">Simpan Perubahan</button>
-                    </div>
+<div class="modal fade" id="deleteApplicantModal{{ $alt->id }}" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold text-danger">Hapus Kandidat</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                Hapus <strong>{{ $alt->nama }} ({{ $alt->kode_alternatif }})</strong> dari daftar calon penerima beasiswa?
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                <form action="{{ route('alternatif.destroy', $alt->id) }}" method="POST">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger fw-semibold">Hapus</button>
                 </form>
             </div>
         </div>
     </div>
-
-    <!-- Modal Delete Alternatif -->
-    <div class="modal fade" id="deleteAlternatifModal{{ $alt->id }}" tabindex="-1" aria-labelledby="deleteAlternatifLabel{{ $alt->id }}" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content shadow">
-                <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title fw-bold" id="deleteAlternatifLabel{{ $alt->id }}">
-                        Konfirmasi Hapus Alternatif
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body text-start">
-                    Apakah Anda yakin ingin menghapus data siswa <strong>{{ $alt->nama }}</strong> ({{ $alt->kode_alternatif }}) beserta seluruh nilai kriterianya?
-                    <div class="alert alert-warning mt-3 mb-0 small">
-                        <i class="bi bi-exclamation-triangle-fill"></i> Data yang dihapus tidak dapat dipulihkan.
-                    </div>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-                    <form action="{{ route('alternatif.destroy', $alt->id) }}" method="POST" class="d-inline">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-danger btn-sm fw-bold">Ya, Hapus</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
+</div>
 @endforeach
 
-<!-- ================= MODAL DELETE RIWAYAT ================= -->
-@foreach($riwayats as $r)
-    <div class="modal fade" id="deleteRiwayatModal{{ $r->id }}" tabindex="-1" aria-labelledby="deleteRiwayatLabel{{ $r->id }}" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content shadow">
-                <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title fw-bold" id="deleteRiwayatLabel{{ $r->id }}">
-                        Konfirmasi Hapus Riwayat
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body text-start">
-                    Apakah Anda yakin ingin menghapus riwayat sesi perhitungan: <strong>{{ $r->nama_sesi }}</strong>?
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-                    <form action="{{ route('topsis.destroy', $r->id) }}" method="POST" class="d-inline">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-danger btn-sm fw-bold">Ya, Hapus</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-@endforeach
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const sliders = document.querySelectorAll('.weight-slider');
+    const totalRawEl = document.getElementById('totalRawDisplay');
+    const totalNormEl = document.getElementById('totalNormDisplay');
+    const saveBtn = document.getElementById('saveWeightsBtn');
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    function recalculateLiveWeights() {
+        let totalRaw = 0;
+        sliders.forEach(s => totalRaw += parseInt(s.value, 10) || 0);
+
+        let totalNorm = 0;
+        sliders.forEach(s => {
+            const id = s.dataset.id;
+            const raw = parseInt(s.value, 10) || 0;
+            const norm = totalRaw > 0 ? Math.round((raw / totalRaw) * 10000) / 10000 : 0;
+            totalNorm += norm;
+
+            document.getElementById(`raw-badge-${id}`).textContent = raw;
+            document.getElementById(`norm-val-${id}`).textContent = norm.toFixed(4);
+            document.getElementById(`norm-pct-${id}`).textContent = (norm * 100).toFixed(1) + '%';
+        });
+
+        if (totalRawEl) totalRawEl.textContent = totalRaw;
+        if (totalNormEl) totalNormEl.textContent = totalNorm.toFixed(4);
+    }
+
+    sliders.forEach(slider => {
+        slider.addEventListener('input', () => {
+            recalculateLiveWeights();
+            if (saveBtn) {
+                saveBtn.classList.remove('btn-dark');
+                saveBtn.classList.add('btn-primary');
+            }
+        });
+    });
+
+    const searchInput = document.getElementById('searchApplicant');
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            const q = searchInput.value.toLowerCase();
+            document.querySelectorAll('.applicant-row').forEach(row => {
+                const name = row.querySelector('.applicant-name')?.textContent.toLowerCase() || '';
+                const code = row.querySelector('.applicant-code')?.textContent.toLowerCase() || '';
+                row.style.display = (name.includes(q) || code.includes(q)) ? '' : 'none';
+            });
+        });
+    }
+});
+</script>
 </body>
 </html>

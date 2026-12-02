@@ -3,68 +3,81 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kriteria;
+use App\Services\TopsisService;
 use Illuminate\Http\Request;
-use DB;
 
 class KriteriaController extends Controller
 {
-    /**
-     * Menampilkan daftar kriteria.
-     */
+    public function __construct(private readonly TopsisService $topsisService)
+    {
+    }
+
     public function index()
     {
-        $kriterias = Kriteria::orderBy('kode')->get();
-        return view('kriterias.index', compact('kriterias'));
+        return redirect()->route('topsis.index');
     }
 
-    /**
-     * Menyimpan data kriteria baru.
-     */
     public function store(Request $request)
     {
-        $request->validate([
-            'kode' => 'required|unique:kriterias',
-            'nama' => 'required',
+        $validated = $request->validate([
+            'kode' => 'required|string|max:10|unique:kriterias,kode',
+            'nama' => 'required|string|max:255',
             'sifat' => 'required|in:benefit,cost',
-            'bobot' => 'required|numeric',
+            'bobot_awal' => 'required|integer|min:1|max:10',
+            'keterangan' => 'nullable|string|max:255',
         ]);
 
-        Kriteria::create($request->all());
+        $validated['bobot'] = 0;
+        Kriteria::create($validated);
+        $this->topsisService->normalizeWeights();
 
-        return back()->with('success', 'Kriteria berhasil ditambahkan.');
+        return back()->with('success', "Kriteria {$validated['kode']} berhasil ditambahkan dan seluruh bobot telah dinormalisasi.");
     }
 
-    /**
-     * Menampilkan form edit kriteria.
-     */
     public function edit($id)
     {
         $kriteria = Kriteria::findOrFail($id);
         return view('kriteria.edit', compact('kriteria'));
     }
 
-    /**
-     * Memperbarui data kriteria.
-     */
     public function update(Request $request, $id)
     {
         $kriteria = Kriteria::findOrFail($id);
 
-        $request->validate([
-            'kode' => 'required|unique:kriterias,kode,' . $kriteria->id,
-            'nama' => 'required',
+        $validated = $request->validate([
+            'kode' => 'required|string|max:10|unique:kriterias,kode,' . $kriteria->id,
+            'nama' => 'required|string|max:255',
             'sifat' => 'required|in:benefit,cost',
-            'bobot' => 'required|numeric',
+            'bobot_awal' => 'required|integer|min:1|max:10',
+            'keterangan' => 'nullable|string|max:255',
         ]);
 
-        $kriteria->update($request->only('kode', 'nama', 'sifat', 'bobot'));
+        $kriteria->update($validated);
+        $this->topsisService->normalizeWeights();
 
-        return redirect()->route('topsis.index')->with('success', 'Data kriteria ' . $kriteria->kode . ' berhasil diperbarui.');
+        return redirect()->route('topsis.index')
+            ->with('success', "Kriteria {$kriteria->kode} berhasil diperbarui dan bobot dinormalisasi ulang.");
     }
 
     /**
-     * Menghapus data kriteria.
+     * Batch-update 1-10 raw weights from the dashboard sliders/inputs and re-normalize.
      */
+    public function updateWeights(Request $request)
+    {
+        $validated = $request->validate([
+            'weights' => 'required|array|min:1',
+            'weights.*' => 'required|integer|min:1|max:10',
+        ]);
+
+        foreach ($validated['weights'] as $kriteriaId => $rawWeight) {
+            Kriteria::whereKey($kriteriaId)->update(['bobot_awal' => $rawWeight]);
+        }
+
+        $this->topsisService->normalizeWeights();
+
+        return back()->with('success', 'Seluruh bobot kriteria (skala 1-10) berhasil disimpan dan dinormalisasi.');
+    }
+
     public function destroy($id)
     {
         $kriteria = Kriteria::findOrFail($id);
@@ -72,7 +85,9 @@ class KriteriaController extends Controller
 
         $kriteria->penilaians()->delete();
         $kriteria->delete();
+        $this->topsisService->normalizeWeights();
 
-        return redirect()->route('topsis.index')->with('success', 'Data kriteria ' . $kode . ' berhasil dihapus.');
+        return redirect()->route('topsis.index')
+            ->with('success', "Kriteria {$kode} berhasil dihapus dan sisa bobot dinormalisasi ulang.");
     }
 }
