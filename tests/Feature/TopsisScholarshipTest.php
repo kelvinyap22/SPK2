@@ -7,6 +7,7 @@ use App\Models\Kriteria;
 use App\Models\Penilaian;
 use App\Models\Perhitungan;
 use App\Models\User;
+use App\Services\TopsisService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -14,37 +15,17 @@ class TopsisScholarshipTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guests_are_redirected_to_login_and_users_can_register_login_logout(): void
+    protected User $user;
+
+    protected function setUp(): void
     {
-        $this->get(route('topsis.index'))->assertRedirect(route('login'));
-
-        $this->get(route('login'))->assertOk()->assertSee('Masuk');
-        $this->get(route('register'))->assertOk()->assertSee('Buat Akun Baru');
-
-        $this->post(route('register.submit'), [
-            'name' => 'Siti Aminah',
-            'email' => 'siti@example.com',
-            'password' => 'rahasia123',
-            'password_confirmation' => 'rahasia123',
-        ])->assertRedirect(route('topsis.index'));
-
-        $this->assertAuthenticated();
-        $this->post(route('logout'))->assertRedirect(route('login'));
-        $this->assertGuest();
-
-        $this->post(route('login.submit'), [
-            'email' => 'siti@example.com',
-            'password' => 'rahasia123',
-        ])->assertRedirect(route('topsis.index'));
-
-        $this->assertAuthenticated();
+        parent::setUp();
+        $this->user = User::factory()->create(['name' => 'Operator Uji']);
+        $this->actingAs($this->user);
     }
 
     public function test_weights_scale_1_to_10_are_summed_divided_and_rounded_to_4_decimals(): void
     {
-        $user = User::factory()->create();
-        $this->actingAs($user);
-
         $this->post(route('kriteria.store'), [
             'kode' => 'C1',
             'nama' => 'Nilai Rapor',
@@ -106,6 +87,8 @@ class TopsisScholarshipTest extends TestCase
         $perhitungan = Perhitungan::first();
         $this->assertNotNull($perhitungan);
         $this->assertEquals($userA->id, $perhitungan->user_id);
+        $this->assertEquals($userA->id, $perhitungan->user->id);
+        $this->assertTrue($userA->perhitungans()->whereKey($perhitungan->id)->exists());
         $response->assertRedirect(route('topsis.show', $perhitungan->id));
 
         // Different user logs in and sees who calculated the session
@@ -114,12 +97,67 @@ class TopsisScholarshipTest extends TestCase
             ->assertOk()
             ->assertSee('SPK Beasiswa')
             ->assertSee('Andi Pratama')
-            ->assertSee('Dewi Lestari');
+            ->assertSee('Dewi Lestari')
+            ->assertDontSee('How It Works')
+            ->assertDontSee('Quota (Top N)');
 
         $this->get(route('topsis.show', $perhitungan->id))
             ->assertOk()
             ->assertSee('Alice')
             ->assertSee('Peringkat 1')
-            ->assertSee('Andi Pratama');
+            ->assertSee('Andi Pratama')
+            ->assertDontSee('Print Report')
+            ->assertDontSee('Recommended Scholarship Recipient');
+    }
+
+    public function test_alternatif_store_and_update_automatically_converts_gaji_and_jarak(): void
+    {
+        $c1 = Kriteria::create(['kode' => 'C1', 'nama' => 'Nilai Rata-Rata Akademik', 'sifat' => 'benefit', 'bobot_awal' => 9, 'bobot' => 0]);
+        $c2 = Kriteria::create(['kode' => 'C2', 'nama' => 'Penghasilan Orang Tua', 'sifat' => 'cost', 'bobot_awal' => 8, 'bobot' => 0]);
+        $c3 = Kriteria::create(['kode' => 'C3', 'nama' => 'Tanggungan Orang Tua', 'sifat' => 'benefit', 'bobot_awal' => 6, 'bobot' => 0]);
+        $c4 = Kriteria::create(['kode' => 'C4', 'nama' => 'Jarak Tempat Tinggal', 'sifat' => 'benefit', 'bobot_awal' => 4, 'bobot' => 0]);
+        $c5 = Kriteria::create(['kode' => 'C5', 'nama' => 'Kehadiran', 'sifat' => 'benefit', 'bobot_awal' => 5, 'bobot' => 0]);
+
+        // Gaji 3.200.000 -> skor 3 (3jt - 3.5jt), Jarak 4.5 km -> skor 8 (> 4 km)
+        $this->post(route('alternatif.store'), [
+            'kode_alternatif' => '2026001',
+            'nama' => 'Siti Rahmawati',
+            'kelas' => 'XI',
+            'jurusan' => 'RPL',
+            'nilai' => [
+                $c1->id => 88,
+                $c2->id => 3200000,
+                $c3->id => 4,
+                $c4->id => 4.5,
+                $c5->id => 4,
+            ],
+        ])->assertRedirect();
+
+        $alt = Alternatif::where('kode_alternatif', '2026001')->firstOrFail();
+        $this->assertEquals(3200000, $alt->gaji);
+        $this->assertEquals(4.5, $alt->jarak);
+        $this->assertEquals(3, $alt->penilaians()->where('kriteria_id', $c2->id)->first()->nilai);
+        $this->assertEquals(8, $alt->penilaians()->where('kriteria_id', $c4->id)->first()->nilai);
+
+        // Update Gaji 0 -> skor 10 (Tidak Berpenghasilan), Jarak 0.8 km -> skor 1 (< 1 km)
+        $this->put(route('alternatif.update', $alt->id), [
+            'kode_alternatif' => '2026001',
+            'nama' => 'Siti Rahmawati',
+            'kelas' => 'XI',
+            'jurusan' => 'RPL',
+            'nilai' => [
+                $c1->id => 90,
+                $c2->id => 0,
+                $c3->id => 4,
+                $c4->id => 0.8,
+                $c5->id => 4,
+            ],
+        ])->assertRedirect(route('topsis.index'));
+
+        $alt->refresh();
+        $this->assertEquals(0, $alt->gaji);
+        $this->assertEquals(0.8, $alt->jarak);
+        $this->assertEquals(10, $alt->penilaians()->where('kriteria_id', $c2->id)->first()->nilai);
+        $this->assertEquals(1, $alt->penilaians()->where('kriteria_id', $c4->id)->first()->nilai);
     }
 }

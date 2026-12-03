@@ -46,18 +46,28 @@
 <div class="container py-4 py-md-5">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                 <span class="badge bg-primary-subtle text-primary rounded-pill px-3">Hasil Evaluasi TOPSIS</span>
-                <small class="text-muted">
-                    <i class="bi bi-person-fill text-primary"></i> Dihitung oleh <strong>{{ $perhitungan->user->name ?? 'Sistem' }}</strong> • {{ $perhitungan->created_at->format('d M Y, H:i') }}
-                </small>
+                <small class="text-muted">{{ $perhitungan->created_at->format('d M Y, H:i') }}</small>
+                <small class="text-muted">• Diproses oleh: <strong class="text-dark">{{ $perhitungan->user?->name ?? 'Sistem' }}</strong></small>
             </div>
             <h2 class="fw-bold mb-0">{{ $perhitungan->nama_sesi }}</h2>
         </div>
-        <div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{{ route('users.index') }}" class="btn btn-outline-primary rounded-pill px-3 fw-semibold">
+                <i class="bi bi-people-fill me-1"></i> Data Users
+            </a>
             <a href="{{ route('topsis.index') }}" class="btn btn-primary rounded-pill px-4 fw-semibold">
                 <i class="bi bi-arrow-left me-1"></i> Kembali ke Beranda
             </a>
+            @auth
+                <form action="{{ route('logout') }}" method="POST" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-danger rounded-pill px-3 fw-semibold">
+                        <i class="bi bi-box-arrow-right me-1"></i> Keluar
+                    </button>
+                </form>
+            @endauth
         </div>
     </div>
 

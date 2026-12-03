@@ -7,6 +7,7 @@ use App\Models\Kriteria;
 use App\Models\Perhitungan;
 use App\Services\TopsisService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 
 class TopsisCalculationController extends Controller
@@ -19,7 +20,7 @@ class TopsisCalculationController extends Controller
     {
         $kriterias = Kriteria::orderBy('kode')->get();
         $alternatifs = Alternatif::with('penilaians')->orderBy('kode_alternatif')->get();
-        $riwayats = Perhitungan::with(['hasils.alternatif', 'user'])->latest()->get();
+        $riwayats = Perhitungan::with(['user', 'hasils.alternatif'])->latest()->get();
 
         $totalRawWeight = (int) $kriterias->sum('bobot_awal');
         $totalNormalizedWeight = round((float) $kriterias->sum('bobot'), 4);
@@ -54,7 +55,7 @@ class TopsisCalculationController extends Controller
         $kuota = (int) ($validated['kuota_penerima'] ?? 1);
 
         try {
-            $perhitungan = $this->topsisService->calculate($namaSesi, $kuota, auth()->id());
+            $perhitungan = $this->topsisService->calculate($namaSesi, $kuota, Auth::id());
         } catch (InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -65,7 +66,7 @@ class TopsisCalculationController extends Controller
 
     public function show($id)
     {
-        $perhitungan = Perhitungan::with(['hasils.alternatif', 'user'])->findOrFail($id);
+        $perhitungan = Perhitungan::with(['user', 'hasils.alternatif'])->findOrFail($id);
         return view('topsis.show', compact('perhitungan'));
     }
 

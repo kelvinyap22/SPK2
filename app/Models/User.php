@@ -22,6 +22,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'role',
         'password',
     ];
 
@@ -50,6 +51,6 @@ class User extends Authenticatable
 
     public function perhitungans(): HasMany
     {
-        return $this->hasMany(Perhitungan::class, 'user_id');
+        return $this->hasMany(Perhitungan::class, 'user_id')->latest();
     }
 }

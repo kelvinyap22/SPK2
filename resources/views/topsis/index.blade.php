@@ -160,20 +160,26 @@
                 <small class="text-muted">Sistem Pendukung Keputusan Metode TOPSIS</small>
             </div>
         </a>
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-light text-dark border rounded-pill px-3 py-2 d-none d-sm-inline-flex align-items-center gap-1">
-                <i class="bi bi-person-circle text-primary"></i> {{ auth()->user()->name }}
-            </span>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{{ route('users.index') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-people-fill me-1"></i> Data Users
+            </a>
             <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#historyDrawer">
                 <i class="bi bi-clock-history me-1"></i> Riwayat
                 <span class="badge bg-secondary-subtle text-secondary ms-1">{{ $riwayats->count() }}</span>
             </button>
-            <form action="{{ route('logout') }}" method="POST" class="d-inline">
-                @csrf
-                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3" title="Keluar">
-                    <i class="bi bi-box-arrow-right me-1"></i> Keluar
-                </button>
-            </form>
+            @auth
+                <span class="badge bg-light text-dark border rounded-pill px-3 py-2 d-none d-md-inline-flex align-items-center gap-1">
+                    <i class="bi bi-person-circle text-primary"></i>
+                    {{ auth()->user()->name }}
+                </span>
+                <form action="{{ route('logout') }}" method="POST" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                        <i class="bi bi-box-arrow-right me-1"></i> Keluar
+                    </button>
+                </form>
+            @endauth
         </div>
     </div>
 </nav>
@@ -390,10 +396,18 @@
                         </td>
                         <td><span class="badge bg-light text-dark border font-monospace applicant-code">{{ $alt->kode_alternatif }}</span></td>
                         @foreach($kriterias as $k)
-                            @php $score = $alt->penilaians->firstWhere('kriteria_id', $k->id); @endphp
+                            @php
+                                $score = $alt->penilaians->firstWhere('kriteria_id', $k->id);
+                                $autoType = $k->autoInputType();
+                            @endphp
                             <td class="font-monospace">
                                 @if($score !== null)
                                     <span class="fw-semibold">{{ $score->nilai }}</span>
+                                    @if($autoType === 'gaji' && $alt->gaji !== null)
+                                        <small class="d-block text-muted" style="font-size: 0.72rem;">Rp {{ number_format($alt->gaji, 0, ',', '.') }}</small>
+                                    @elseif($autoType === 'jarak' && $alt->jarak !== null)
+                                        <small class="d-block text-muted" style="font-size: 0.72rem;">{{ rtrim(rtrim(number_format($alt->jarak, 2, ',', '.'), '0'), ',') }} km</small>
+                                    @endif
                                 @else
                                     <span class="badge bg-warning-subtle text-warning border border-warning-subtle" title="Nilai belum diisi">Kosong</span>
                                 @endif
@@ -487,11 +501,9 @@
                             <button type="submit" class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
                         </form>
                     </div>
-                    <small class="text-muted d-block mb-1">
-                        <i class="bi bi-calendar3 me-1"></i>{{ $r->created_at->format('d M Y, H:i') }}
-                    </small>
                     <small class="text-muted d-block mb-2">
-                        <i class="bi bi-person-fill me-1 text-primary"></i>Dihitung oleh: <strong class="text-dark">{{ $r->user->name ?? 'Sistem' }}</strong>
+                        {{ $r->created_at->format('d M Y, H:i') }}
+                        • <i class="bi bi-person-fill"></i> {{ $r->user?->name ?? 'Sistem' }}
                     </small>
                     @if($winner && $winner->alternatif)
                         <div class="bg-light rounded-3 p-2 small d-flex justify-content-between align-items-center mb-2">
@@ -661,11 +673,26 @@
                     <label class="form-label small fw-bold text-uppercase text-muted">Nilai Kriteria</label>
                     <div class="row g-3">
                         @foreach($kriterias as $k)
+                        @php $autoType = $k->autoInputType(); @endphp
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold mb-1">
                                 <span class="badge bg-light text-dark border">{{ $k->kode }}</span> {{ $k->nama }}
                             </label>
-                            <input type="number" step="any" min="0" name="nilai[{{ $k->id }}]" class="form-control" placeholder="{{ $k->keterangan ?: 'Nilai' }}" required>
+                            @if($autoType === 'gaji')
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted small">Rp</span>
+                                    <input type="number" step="any" min="0" name="nilai[{{ $k->id }}]" class="form-control auto-score-input" data-auto-type="gaji" placeholder="cth. 2500000" required>
+                                </div>
+                                <div class="form-text auto-score-preview text-primary fw-medium" style="font-size: 0.75rem;">Masukkan nominal gaji untuk skor otomatis (1–10)</div>
+                            @elseif($autoType === 'jarak')
+                                <div class="input-group">
+                                    <input type="number" step="0.01" min="0" name="nilai[{{ $k->id }}]" class="form-control auto-score-input" data-auto-type="jarak" placeholder="cth. 2.5" required>
+                                    <span class="input-group-text bg-light text-muted small">Km</span>
+                                </div>
+                                <div class="form-text auto-score-preview text-primary fw-medium" style="font-size: 0.75rem;">Masukkan jarak untuk skor otomatis (1–8)</div>
+                            @else
+                                <input type="number" step="any" min="0" name="nilai[{{ $k->id }}]" class="form-control" placeholder="{{ $k->keterangan ?: 'Nilai' }}" required>
+                            @endif
                         </div>
                         @endforeach
                     </div>
@@ -714,12 +741,33 @@
                     <label class="form-label small fw-bold text-uppercase text-muted">Nilai Kriteria</label>
                     <div class="row g-3">
                         @foreach($kriterias as $k)
-                        @php $val = $alt->penilaians->firstWhere('kriteria_id', $k->id)?->nilai; @endphp
+                        @php
+                            $val = $alt->penilaians->firstWhere('kriteria_id', $k->id)?->nilai;
+                            $autoType = $k->autoInputType();
+                        @endphp
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold mb-1">
                                 <span class="badge bg-light text-dark border">{{ $k->kode }}</span> {{ $k->nama }}
                             </label>
-                            <input type="number" step="any" min="0" name="nilai[{{ $k->id }}]" class="form-control" value="{{ $val }}" required>
+                            @if($autoType === 'gaji')
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted small">Rp</span>
+                                    <input type="number" step="any" min="0" name="nilai[{{ $k->id }}]" class="form-control auto-score-input" data-auto-type="gaji" value="{{ $alt->gaji }}" placeholder="{{ $val !== null ? 'Skor saat ini: ' . $val : 'cth. 2500000' }}" @required($val === null)>
+                                </div>
+                                <div class="form-text auto-score-preview text-primary fw-medium" style="font-size: 0.75rem;">
+                                    {{ $val !== null && $alt->gaji === null ? "Skor tersimpan: {$val} (isi gaji baru untuk ubah)" : 'Masukkan nominal gaji untuk skor otomatis (1–10)' }}
+                                </div>
+                            @elseif($autoType === 'jarak')
+                                <div class="input-group">
+                                    <input type="number" step="0.01" min="0" name="nilai[{{ $k->id }}]" class="form-control auto-score-input" data-auto-type="jarak" value="{{ $alt->jarak }}" placeholder="{{ $val !== null ? 'Skor saat ini: ' . $val : 'cth. 2.5' }}" @required($val === null)>
+                                    <span class="input-group-text bg-light text-muted small">Km</span>
+                                </div>
+                                <div class="form-text auto-score-preview text-primary fw-medium" style="font-size: 0.75rem;">
+                                    {{ $val !== null && $alt->jarak === null ? "Skor tersimpan: {$val} (isi jarak baru untuk ubah)" : 'Masukkan jarak untuk skor otomatis (1–8)' }}
+                                </div>
+                            @else
+                                <input type="number" step="any" min="0" name="nilai[{{ $k->id }}]" class="form-control" value="{{ $val }}" required>
+                            @endif
                         </div>
                         @endforeach
                     </div>
@@ -805,6 +853,58 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+
+    function previewGaji(val) {
+        if (val <= 0) return { score: 10, label: 'Tidak Berpenghasilan' };
+        if (val < 500000) return { score: 9, label: 'Kurang dari Rp 500.000' };
+        if (val <= 1000000) return { score: 8, label: 'Rp 500.000 – Rp 1.000.000' };
+        if (val <= 1500000) return { score: 7, label: 'Rp 1.000.000 – Rp 1.500.000' };
+        if (val <= 2000000) return { score: 6, label: 'Rp 1.500.000 – Rp 2.000.000' };
+        if (val <= 2500000) return { score: 5, label: 'Rp 2.000.000 – Rp 2.500.000' };
+        if (val <= 3000000) return { score: 4, label: 'Rp 2.500.000 – Rp 3.000.000' };
+        if (val <= 3500000) return { score: 3, label: 'Rp 3.000.000 – Rp 3.500.000' };
+        if (val <= 4000000) return { score: 2, label: 'Rp 3.500.000 – Rp 4.000.000' };
+        return { score: 1, label: 'Diatas Rp 4.000.000' };
+    }
+
+    function previewJarak(val) {
+        if (val < 1) return { score: 1, label: 'Kurang dari 1 Km' };
+        if (val <= 1.5) return { score: 2, label: '1 Km – 1,5 Km' };
+        if (val <= 2) return { score: 3, label: '1,5 Km – 2 Km' };
+        if (val <= 2.5) return { score: 4, label: '2 Km – 2,5 Km' };
+        if (val <= 3) return { score: 5, label: '2,5 Km – 3 Km' };
+        if (val <= 3.5) return { score: 6, label: '3 Km – 3,5 Km' };
+        if (val <= 4) return { score: 7, label: '3,5 Km – 4 Km' };
+        return { score: 8, label: 'Diatas 4 Km' };
+    }
+
+    function updateAutoPreview(input) {
+        const container = input.closest('.col-md-4');
+        const previewEl = container?.querySelector('.auto-score-preview');
+        if (!previewEl) return;
+
+        if (input.value === '') {
+            if (!previewEl.dataset.defaultText) {
+                previewEl.dataset.defaultText = previewEl.textContent;
+            }
+            previewEl.textContent = previewEl.dataset.defaultText;
+            return;
+        }
+
+        const num = parseFloat(input.value);
+        if (Number.isNaN(num) || num < 0) return;
+
+        const type = input.dataset.autoType;
+        const result = type === 'gaji' ? previewGaji(num) : previewJarak(num);
+        previewEl.textContent = `Skor otomatis: ${result.score} (${result.label})`;
+    }
+
+    document.querySelectorAll('.auto-score-input').forEach(input => {
+        if (input.value !== '') {
+            updateAutoPreview(input);
+        }
+        input.addEventListener('input', () => updateAutoPreview(input));
+    });
 });
 </script>
 </body>

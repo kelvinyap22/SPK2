@@ -15,6 +15,13 @@ class Alternatif extends Model
         'nama',
         'kelas',
         'jurusan',
+        'gaji',
+        'jarak',
+    ];
+
+    protected $casts = [
+        'gaji' => 'integer',
+        'jarak' => 'float',
     ];
 
     public function penilaians(): HasMany

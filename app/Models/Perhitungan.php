@@ -18,6 +18,7 @@ class Perhitungan extends Model
     ];
 
     protected $casts = [
+        'user_id' => 'integer',
         'kuota_penerima' => 'integer',
         'detail_proses' => 'array',
     ];

@@ -5,10 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Alternatif;
 use App\Models\Kriteria;
 use App\Models\Penilaian;
+use App\Services\KriteriaScoreConverter;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AlternatifController extends Controller
 {
+    public function __construct(private readonly KriteriaScoreConverter $scoreConverter)
+    {
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -20,22 +26,56 @@ class AlternatifController extends Controller
             'nilai.*' => 'required|numeric|min:0',
         ]);
 
-        $alt = Alternatif::create([
-            'kode_alternatif' => $validated['kode_alternatif'],
-            'nama' => $validated['nama'],
-            'kelas' => $validated['kelas'] ?? null,
-            'jurusan' => $validated['jurusan'] ?? null,
-        ]);
+        $kriterias = Kriteria::all()->keyBy('id');
+        $autoNotes = [];
 
-        foreach ($validated['nilai'] as $kriteriaId => $nilai) {
-            Penilaian::create([
-                'alternatif_id' => $alt->id,
-                'kriteria_id' => $kriteriaId,
-                'nilai' => $nilai,
+        $alt = DB::transaction(function () use ($validated, $kriterias, &$autoNotes) {
+            $gaji = null;
+            $jarak = null;
+            $scores = [];
+
+            foreach ($validated['nilai'] as $kriteriaId => $rawValue) {
+                $kriteria = $kriterias->get((int) $kriteriaId);
+                $numericRaw = (float) $rawValue;
+                $score = $kriteria ? $this->scoreConverter->convert($kriteria, $numericRaw) : $numericRaw;
+
+                if ($kriteria) {
+                    $autoType = $this->scoreConverter->detectAutoType($kriteria);
+                    if ($autoType === KriteriaScoreConverter::TYPE_GAJI) {
+                        $gaji = (int) round($numericRaw);
+                        $autoNotes[] = "{$kriteria->kode} = {$score}";
+                    } elseif ($autoType === KriteriaScoreConverter::TYPE_JARAK) {
+                        $jarak = round($numericRaw, 2);
+                        $autoNotes[] = "{$kriteria->kode} = {$score}";
+                    }
+                }
+
+                $scores[(int) $kriteriaId] = $score;
+            }
+
+            $alt = Alternatif::create([
+                'kode_alternatif' => $validated['kode_alternatif'],
+                'nama' => $validated['nama'],
+                'kelas' => $validated['kelas'] ?? null,
+                'jurusan' => $validated['jurusan'] ?? null,
+                'gaji' => $gaji,
+                'jarak' => $jarak,
             ]);
-        }
 
-        return back()->with('success', "Kandidat {$alt->nama} dan nilai evaluasinya berhasil ditambahkan.");
+            foreach ($scores as $kriteriaId => $score) {
+                Penilaian::create([
+                    'alternatif_id' => $alt->id,
+                    'kriteria_id' => $kriteriaId,
+                    'nilai' => $score,
+                ]);
+            }
+
+            return $alt;
+        });
+
+        $suffix = $autoNotes ? ' (Skor otomatis: ' . implode(', ', $autoNotes) . ')' : '';
+
+        return back()->with('success', "Kandidat {$alt->nama} dan nilai evaluasinya berhasil ditambahkan{$suffix}.");
     }
 
     public function edit($id)
@@ -48,7 +88,7 @@ class AlternatifController extends Controller
 
     public function update(Request $request, $id)
     {
-        $alt = Alternatif::findOrFail($id);
+        $alt = Alternatif::with('penilaians')->findOrFail($id);
 
         $validated = $request->validate([
             'kode_alternatif' => 'required|string|max:20|unique:alternatifs,kode_alternatif,' . $alt->id,
@@ -56,27 +96,64 @@ class AlternatifController extends Controller
             'kelas' => 'nullable|string|max:20',
             'jurusan' => 'nullable|string|max:50',
             'nilai' => 'required|array',
-            'nilai.*' => 'required|numeric|min:0',
+            'nilai.*' => 'nullable|numeric|min:0',
         ]);
 
-        $alt->update([
-            'kode_alternatif' => $validated['kode_alternatif'],
-            'nama' => $validated['nama'],
-            'kelas' => $validated['kelas'] ?? null,
-            'jurusan' => $validated['jurusan'] ?? null,
-        ]);
+        $kriterias = Kriteria::all()->keyBy('id');
 
-        foreach ($validated['nilai'] as $kriteriaId => $nilai) {
-            Penilaian::updateOrCreate(
-                [
-                    'alternatif_id' => $alt->id,
-                    'kriteria_id' => $kriteriaId,
-                ],
-                [
-                    'nilai' => $nilai,
-                ]
-            );
+        foreach ($validated['nilai'] as $kriteriaId => $rawValue) {
+            if (($rawValue === null || $rawValue === '') && !$alt->penilaians->firstWhere('kriteria_id', (int) $kriteriaId)) {
+                $kriteria = $kriterias->get((int) $kriteriaId);
+                $label = $kriteria ? "{$kriteria->kode} ({$kriteria->nama})" : "#{$kriteriaId}";
+
+                return back()
+                    ->withErrors(["nilai.{$kriteriaId}" => "Nilai untuk kriteria {$label} wajib diisi."])
+                    ->withInput();
+            }
         }
+
+        DB::transaction(function () use ($alt, $validated, $kriterias) {
+            $gaji = $alt->gaji;
+            $jarak = $alt->jarak;
+
+            foreach ($validated['nilai'] as $kriteriaId => $rawValue) {
+                if ($rawValue === null || $rawValue === '') {
+                    continue;
+                }
+
+                $kriteria = $kriterias->get((int) $kriteriaId);
+                $numericRaw = (float) $rawValue;
+                $score = $kriteria ? $this->scoreConverter->convert($kriteria, $numericRaw) : $numericRaw;
+
+                if ($kriteria) {
+                    $autoType = $this->scoreConverter->detectAutoType($kriteria);
+                    if ($autoType === KriteriaScoreConverter::TYPE_GAJI) {
+                        $gaji = (int) round($numericRaw);
+                    } elseif ($autoType === KriteriaScoreConverter::TYPE_JARAK) {
+                        $jarak = round($numericRaw, 2);
+                    }
+                }
+
+                Penilaian::updateOrCreate(
+                    [
+                        'alternatif_id' => $alt->id,
+                        'kriteria_id' => $kriteriaId,
+                    ],
+                    [
+                        'nilai' => $score,
+                    ]
+                );
+            }
+
+            $alt->update([
+                'kode_alternatif' => $validated['kode_alternatif'],
+                'nama' => $validated['nama'],
+                'kelas' => $validated['kelas'] ?? null,
+                'jurusan' => $validated['jurusan'] ?? null,
+                'gaji' => $gaji,
+                'jarak' => $jarak,
+            ]);
+        });
 
         return redirect()->route('topsis.index')
             ->with('success', "Data kandidat {$alt->nama} berhasil diperbarui.");

@@ -6,6 +6,7 @@ use App\Models\Alternatif;
 use App\Models\HasilPerhitungan;
 use App\Models\Kriteria;
 use App\Models\Perhitungan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -51,13 +52,24 @@ class TopsisService
      */
     public function calculate(string $namaSesi, int $kuotaPenerima = 1, ?int $userId = null): Perhitungan
     {
-        $weightSummary = $this->normalizeWeights();
-        $kriterias = $weightSummary['kriterias'];
-        $alternatifs = Alternatif::with('penilaians')->orderBy('kode_alternatif')->get();
+        $kriterias = Kriteria::orderBy('kode')->get();
 
         if ($kriterias->isEmpty()) {
             throw new InvalidArgumentException('Minimal dibutuhkan 1 kriteria sebelum menjalankan perhitungan TOPSIS.');
         }
+
+        if ($kriterias->contains(fn (Kriteria $k) => (float) $k->bobot <= 0)) {
+            $weightSummary = $this->normalizeWeights();
+            $kriterias = $weightSummary['kriterias'];
+        } else {
+            $weightSummary = [
+                'total_raw' => (int) $kriterias->sum('bobot_awal'),
+                'total_normalized' => round((float) $kriterias->sum('bobot'), self::WEIGHT_PRECISION),
+                'kriterias' => $kriterias,
+            ];
+        }
+
+        $alternatifs = Alternatif::with('penilaians')->orderBy('kode_alternatif')->get();
 
         if ($alternatifs->count() < 2) {
             throw new InvalidArgumentException('Minimal dibutuhkan 2 kandidat beasiswa untuk perbandingan TOPSIS.');
@@ -156,8 +168,10 @@ class TopsisService
         }
         unset($row);
 
+        $resolvedUserId = $userId ?? Auth::id();
+
         return DB::transaction(function () use (
-            $userId,
+            $resolvedUserId,
             $namaSesi,
             $kuotaPenerima,
             $weightSummary,
@@ -171,7 +185,7 @@ class TopsisService
             $hasilAkhir
         ) {
             $perhitungan = Perhitungan::create([
-                'user_id' => $userId,
+                'user_id' => $resolvedUserId,
                 'nama_sesi' => $namaSesi,
                 'kuota_penerima' => $kuotaPenerima,
                 'detail_proses' => [
@@ -200,7 +214,7 @@ class TopsisService
                 ]);
             }
 
-            return $perhitungan->load('hasils.alternatif');
+            return $perhitungan->load(['user', 'hasils.alternatif']);
         });
     }
 }
