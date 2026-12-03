@@ -48,7 +48,9 @@
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
                 <span class="badge bg-primary-subtle text-primary rounded-pill px-3">Hasil Evaluasi TOPSIS</span>
-                <small class="text-muted">{{ $perhitungan->created_at->format('d M Y, H:i') }}</small>
+                <small class="text-muted">
+                    <i class="bi bi-person-fill text-primary"></i> Dihitung oleh <strong>{{ $perhitungan->user->name ?? 'Sistem' }}</strong> • {{ $perhitungan->created_at->format('d M Y, H:i') }}
+                </small>
             </div>
             <h2 class="fw-bold mb-0">{{ $perhitungan->nama_sesi }}</h2>
         </div>

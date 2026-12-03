@@ -161,10 +161,19 @@
             </div>
         </a>
         <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-light text-dark border rounded-pill px-3 py-2 d-none d-sm-inline-flex align-items-center gap-1">
+                <i class="bi bi-person-circle text-primary"></i> {{ auth()->user()->name }}
+            </span>
             <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#historyDrawer">
                 <i class="bi bi-clock-history me-1"></i> Riwayat
                 <span class="badge bg-secondary-subtle text-secondary ms-1">{{ $riwayats->count() }}</span>
             </button>
+            <form action="{{ route('logout') }}" method="POST" class="d-inline">
+                @csrf
+                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3" title="Keluar">
+                    <i class="bi bi-box-arrow-right me-1"></i> Keluar
+                </button>
+            </form>
         </div>
     </div>
 </nav>
@@ -478,7 +487,12 @@
                             <button type="submit" class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button>
                         </form>
                     </div>
-                    <small class="text-muted d-block mb-2">{{ $r->created_at->format('d M Y, H:i') }}</small>
+                    <small class="text-muted d-block mb-1">
+                        <i class="bi bi-calendar3 me-1"></i>{{ $r->created_at->format('d M Y, H:i') }}
+                    </small>
+                    <small class="text-muted d-block mb-2">
+                        <i class="bi bi-person-fill me-1 text-primary"></i>Dihitung oleh: <strong class="text-dark">{{ $r->user->name ?? 'Sistem' }}</strong>
+                    </small>
                     @if($winner && $winner->alternatif)
                         <div class="bg-light rounded-3 p-2 small d-flex justify-content-between align-items-center mb-2">
                             <span><i class="bi bi-trophy-fill text-warning me-1"></i>{{ $winner->alternatif->nama }}</span>

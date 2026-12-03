@@ -49,7 +49,7 @@ class TopsisService
     /**
      * Execute full TOPSIS calculation and persist both relational results and step-by-step trace.
      */
-    public function calculate(string $namaSesi, int $kuotaPenerima = 1): Perhitungan
+    public function calculate(string $namaSesi, int $kuotaPenerima = 1, ?int $userId = null): Perhitungan
     {
         $weightSummary = $this->normalizeWeights();
         $kriterias = $weightSummary['kriterias'];
@@ -157,6 +157,7 @@ class TopsisService
         unset($row);
 
         return DB::transaction(function () use (
+            $userId,
             $namaSesi,
             $kuotaPenerima,
             $weightSummary,
@@ -170,6 +171,7 @@ class TopsisService
             $hasilAkhir
         ) {
             $perhitungan = Perhitungan::create([
+                'user_id' => $userId,
                 'nama_sesi' => $namaSesi,
                 'kuota_penerima' => $kuotaPenerima,
                 'detail_proses' => [

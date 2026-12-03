@@ -19,7 +19,7 @@ class TopsisCalculationController extends Controller
     {
         $kriterias = Kriteria::orderBy('kode')->get();
         $alternatifs = Alternatif::with('penilaians')->orderBy('kode_alternatif')->get();
-        $riwayats = Perhitungan::with('hasils.alternatif')->latest()->get();
+        $riwayats = Perhitungan::with(['hasils.alternatif', 'user'])->latest()->get();
 
         $totalRawWeight = (int) $kriterias->sum('bobot_awal');
         $totalNormalizedWeight = round((float) $kriterias->sum('bobot'), 4);
@@ -54,7 +54,7 @@ class TopsisCalculationController extends Controller
         $kuota = (int) ($validated['kuota_penerima'] ?? 1);
 
         try {
-            $perhitungan = $this->topsisService->calculate($namaSesi, $kuota);
+            $perhitungan = $this->topsisService->calculate($namaSesi, $kuota, auth()->id());
         } catch (InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -65,7 +65,7 @@ class TopsisCalculationController extends Controller
 
     public function show($id)
     {
-        $perhitungan = Perhitungan::with('hasils.alternatif')->findOrFail($id);
+        $perhitungan = Perhitungan::with(['hasils.alternatif', 'user'])->findOrFail($id);
         return view('topsis.show', compact('perhitungan'));
     }
 
